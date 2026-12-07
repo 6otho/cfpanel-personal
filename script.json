@@ -1,50 +1,46 @@
 {
-  "icon" : "cloud.fill",
-  "entry" : "index.tsx",
-  "permissions" : null,
-  "runInApp" : false,
-  "localizedNames" : {
-    "en" : "",
-    "de" : "",
-    "fr" : "",
-    "es" : "",
-    "zh" : "",
-    "pt" : "",
-    "it" : "",
-    "ja" : "",
-    "ru" : ""
+  "icon": "cloud.fill",
+  "entry": "index.tsx",
+  "permissions": null,
+  "runInApp": false,
+  "localizedNames": {
+    "en": "",
+    "de": "",
+    "fr": "",
+    "es": "",
+    "zh": "",
+    "pt": "",
+    "it": "",
+    "ja": "",
+    "ru": ""
   },
-  "localizedDescriptions" : {
-    "ja" : "",
-    "pt" : "",
-    "ru" : "",
-    "zh" : "",
-    "en" : "",
-    "it" : "",
-    "es" : "",
-    "de" : "",
-    "fr" : ""
+  "localizedDescriptions": {
+    "ja": "",
+    "pt": "",
+    "ru": "",
+    "zh": "",
+    "en": "",
+    "it": "",
+    "es": "",
+    "de": "",
+    "fr": ""
   },
-  "author" : {
-    "name" : "Lucasss1916",
-    "email" : null,
-    "homepage" : null
+  "author": {
+    "name": "Lucasss1916",
+    "email": null,
+    "homepage": null
   },
-  "iconImage" : "",
-  "remoteResource" : {
-    "url" : "https:\/\/github.com\/Lucasss1916\/scripting\/raw\/refs\/heads\/main\/CFPanel.scripting",
-    "hash" : "a787844adae41a2bd125ade90288ca25",
-    "autoUpdateInterval" : 1800
+  "iconImage": "",
+  "remoteResource": {
+    "url": "https://raw.githubusercontent.com/6otho/cfpanel-personal/main/CFPanel-Personal.scripting",
+    "hash": "",
+    "autoUpdateInterval": 1800
   },
-  "remoteDefinitionId" : null,
-  "contributors" : [
-
-  ],
-  "name" : "CFPanel",
-  "version" : "",
-  "intentInputTypes" : [
-
-  ],
-  "color" : "rgba(255, 179, 0, 1.00)",
-  "description" : "1.worker管理（dns 、ssl…）\n2.域名管理\n3.流量分析"
+  "remoteDefinitionId": null,
+  "contributors": [],
+  "name": "CFPanel Personal",
+  "version": "",
+  "intentInputTypes": [],
+  "color": "rgba(255, 179, 0, 1.00)",
+  "description": "1.worker管理（dns 、ssl…）\n2.域名管理\n3.流量分析"
 }
