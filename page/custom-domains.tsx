@@ -25,22 +25,31 @@ export function View({ name, isPages }: { name: string; isPages: boolean }) {
   const loading = useObservable<boolean>(true)
   const error = useObservable<string | null>(null)
 
+  const routes = useObservable<{ id: string; pattern: string; zone_id: string }[]>([])
+  const routeLoading = useObservable(!isPages)
+  const routeError = useObservable("")
+
   async function fetchData(): Promise<void> {
-    try {
-      loading.setValue(true)
-      error.setValue(null)
-      // 列出已有绑定不依赖 Zone Read；只有新增 Worker 绑定才需要 zone_id。
-      const zoneRequest = api.getZones().then(
-        (list) => zones.setValue(list),
-        () => zones.setValue([]),
-      );
-      domains.setValue(await api.getCustomDomains(name, isPages));
-      void zoneRequest;
-    } catch (e) {
-      error.setValue(e instanceof Error ? e.message : "获取自定义域名失败")
-    } finally {
-      loading.setValue(false)
-    }
+    loading.setValue(true)
+    error.setValue(null)
+    routeLoading.setValue(!isPages)
+    routeError.setValue("")
+    const domainsTask = api.getCustomDomains(name, isPages)
+      .then((list) => domains.setValue(list))
+      .catch((e) => error.setValue(e instanceof Error ? e.message : "获取自定义域名失败"))
+      .finally(() => loading.setValue(false))
+    const zonesTask = api.getZones().then(async (list) => {
+      zones.setValue(list)
+      if (isPages) return
+      const result = await api.getWorkerDomainRoutes(name, list)
+      routes.setValue(result.routes)
+      if (result.failed) routeError.setValue(`${result.failed} 个站点的路由读取失败，请检查 Workers Routes 读取权限。`)
+      else if (!list.length) routeError.setValue("当前令牌看不到可查询的站点，请检查 Zone 读取权限。")
+    }).catch((e) => {
+      zones.setValue([])
+      if (!isPages) routeError.setValue(e instanceof Error ? e.message : "无法读取站点路由")
+    }).finally(() => routeLoading.setValue(false))
+    await Promise.all([domainsTask, zonesTask])
   }
 
   useEffect(() => {
@@ -57,6 +66,9 @@ export function View({ name, isPages }: { name: string; isPages: boolean }) {
         loading={loading}
         error={error}
         fetchData={fetchData}
+        routes={routes}
+        routeLoading={routeLoading}
+        routeError={routeError}
         navigationTitle={"自定义域名"}
         toolbar={{
           topBarLeading: [
@@ -91,6 +103,7 @@ function DomainListView({
   loading,
   error,
   fetchData,
+  routes, routeLoading, routeError,
 }: {
   name: string
   isPages: boolean
@@ -99,23 +112,18 @@ function DomainListView({
   loading: { value: boolean }
   error: { value: string | null }
   fetchData: () => Promise<void>
+  routes: { value: { id: string; pattern: string; zone_id: string }[] }
+  routeLoading: { value: boolean }
+  routeError: { value: string }
 }) {
-  if (loading.value) {
-    return <ProgressView />
-  }
-
-  if (error.value) {
-    return (
-      <VStack padding={20} spacing={10}>
-        <Text foregroundStyle={"red"}>{error.value}</Text>
-        <Button title={"重试"} action={fetchData} />
-      </VStack>
-    )
-  }
-
   return (
     <List refreshable={fetchData}>
-      {domains.value.length === 0 ? (
+      {loading.value ? <Section title={"自定义域名"}><ProgressView /></Section> : error.value ? (
+        <Section title={"自定义域名"}>
+          <Text foregroundStyle={"red"}>{error.value}</Text>
+          <Button title={"重试"} action={fetchData} />
+        </Section>
+      ) : domains.value.length === 0 ? (
         <Section>
           <VStack padding={20} spacing={10} frame={{ maxWidth: "infinity" }}>
             <Image systemName={"globe"} font={"largeTitle"} foregroundStyle={"secondaryLabel"} />
@@ -134,6 +142,15 @@ function DomainListView({
           ))}
         </Section>
       )}
+
+      {!isPages ? (
+        <Section title={`Worker 路由 (${routes.value.length})`}>
+          {routeLoading.value ? <ProgressView /> : null}
+          {routeError.value ? <Text foregroundStyle={"secondaryLabel"}>{routeError.value}</Text> : null}
+          {!routeLoading.value && !routeError.value && !routes.value.length ? <Text>没有绑定路由</Text> : null}
+          {routes.value.map((route) => <Text key={`${route.zone_id}:${route.id}`}>{route.pattern}</Text>)}
+        </Section>
+      ) : null}
 
       <Section
         header={<Text>说明</Text>}

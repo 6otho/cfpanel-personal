@@ -1188,6 +1188,29 @@ class API {
       return response.result
     }
 
+    async getWorkerDomainRoutes(scriptName: string, zones: ZoneInfo[]) {
+      const routes: WorkerRoute[] = [];
+      let next = 0, failed = 0;
+      await Promise.all(Array.from({ length: Math.min(5, zones.length) }, async () => {
+        while (next < zones.length) {
+          const zone = zones[next++];
+          try {
+            const response = await this.jsonFetch(
+              `${this.base_url}/client/v4/zones/${zone.id}/workers/routes`,
+              { method: "GET", headers: this.getHeaders() }
+            );
+            if (!response.success || !Array.isArray(response.result)) { failed++; continue; }
+            for (const route of response.result) {
+              if (route.script === scriptName && route.id && route.pattern) {
+                routes.push({ id: route.id, pattern: route.pattern, script: route.script, zone_id: zone.id });
+              }
+            }
+          } catch { failed++; }
+        }
+      }));
+      return { routes: routes.sort((a, b) => a.pattern.localeCompare(b.pattern)), failed };
+    }
+
     private async listWorkerRoutes(scriptName: string): Promise<WorkerRoute[]> {
       const zones = await this.getZones()
       const routes: WorkerRoute[] = []
