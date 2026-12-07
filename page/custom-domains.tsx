@@ -1,3 +1,4 @@
+import { EditValue } from "./worker-triggers"
 import {
   Button,
   HStack,
@@ -148,7 +149,15 @@ function DomainListView({
           {routeLoading.value ? <ProgressView /> : null}
           {routeError.value ? <Text foregroundStyle={"secondaryLabel"}>{routeError.value}</Text> : null}
           {!routeLoading.value && !routeError.value && !routes.value.length ? <Text>没有绑定路由</Text> : null}
-          {routes.value.map((route) => <Text key={`${route.zone_id}:${route.id}`}>{route.pattern}</Text>)}
+          {routes.value.map((route) => (
+            <Button key={`${route.zone_id}:${route.id}`} title={route.pattern} systemImage={"pencil"} action={() =>
+              Navigation.present(<EditValue title="编辑 Worker 路由" hint="修改后会影响哪些请求进入此 Worker。只能编辑当前站点下的路由。" initial={route.pattern} onSave={async (pattern) => {
+                if (/\s/.test(pattern)) throw new Error("路由不能包含空白字符")
+                await api.updateWorkerDomainRoute(name, route, pattern)
+                void fetchData()
+              }} />)
+            } />
+          ))}
         </Section>
       ) : null}
 

@@ -1,3 +1,4 @@
+import { WorkerTriggers } from "./worker-triggers"
 import {
   Button,
   Editor,
@@ -459,6 +460,11 @@ function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Pr
         </Button>
       </Section>
 
+      {!isPages ? (
+        <Section title={"触发事件"}>
+          <Button title={"Cron 定时触发器"} systemImage={"clock"} action={() => Navigation.present(<WorkerTriggers name={detail.id} />)} />
+        </Section>
+      ) : null}
       <Section title={"分析与部署"}>
         <Button
           action={() => Navigation.present(<AnalyticsView scriptName={detail.id} isPages={isPages} />)}

@@ -1143,26 +1143,30 @@ class API {
       }
     }
 
-    private async getWorkerSchedules(scriptName: string): Promise<WorkerSchedule[]> {
+    async getWorkerSchedules(scriptName: string): Promise<WorkerSchedule[]> {
       const response = await fetch(
-        `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${scriptName}/schedules`,
+        `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${encodeURIComponent(scriptName)}/schedules`,
         { method: "GET", headers: this.getHeaders() }
       ).then((r: any) => r.json())
 
       if (!response.success) {
-        return []
+        throw new Error(this.formatCloudflareErrors(response, "读取 Cron Triggers 失败"))
       }
 
-      return Array.isArray(response.result?.schedules) ? response.result.schedules : []
+      const schedules = Array.isArray(response.result) ? response.result : response.result?.schedules
+      if (!Array.isArray(schedules) || schedules.some((item: any) => typeof item?.cron !== "string" || !item.cron.trim())) {
+        throw new Error("Cron 接口返回未知格式，已阻止修改")
+      }
+      return schedules
     }
 
-    private async updateWorkerSchedules(scriptName: string, schedules: WorkerSchedule[]): Promise<void> {
+    async updateWorkerSchedules(scriptName: string, schedules: WorkerSchedule[]): Promise<void> {
       const payload = schedules
         .map((item: WorkerSchedule) => ({ cron: item.cron }))
         .filter((item: { cron?: string }) => typeof item.cron === "string" && item.cron)
 
       const response = await fetch(
-        `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${scriptName}/schedules`,
+        `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${encodeURIComponent(scriptName)}/schedules`,
         {
           method: "PUT",
           headers: this.getHeaders(),
@@ -1186,6 +1190,14 @@ class API {
       }
 
       return response.result
+    }
+
+    async updateWorkerDomainRoute(script: string, route: Pick<WorkerRoute, "id" | "zone_id">, pattern: string) {
+      const response = await this.jsonFetch(
+        `${this.base_url}/client/v4/zones/${route.zone_id}/workers/routes/${route.id}`,
+        { method: "PUT", headers: this.getHeaders(), body: JSON.stringify({ script, pattern }) }
+      );
+      if (!response.success) throw new Error(this.formatCloudflareErrors(response, "保存 Worker 路由失败"));
     }
 
     async getWorkerDomainRoutes(scriptName: string, zones: ZoneInfo[]) {
