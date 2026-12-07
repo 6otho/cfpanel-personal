@@ -1,5 +1,20 @@
-import { Button, List, Navigation, NavigationStack, ProgressView, Section, Text, TextField, useEffect, useObservable } from "scripting"
+import { Button, HStack, Image, Spacer, List, Navigation, NavigationStack, ProgressView, Section, Text, TextField, useEffect, useObservable } from "scripting"
 import { api } from "../util/api"
+
+import { yellow } from "../util/const"
+
+export function ProjectAction({ title, systemImage, action, navigation, destructive }: {
+  title: string; systemImage?: string; action: () => unknown; navigation?: boolean; destructive?: boolean;
+}) {
+  return <Button buttonStyle={"plain"} action={async () => { await action() }}>
+    <HStack padding={{ vertical: 6 }} frame={{ maxWidth: "infinity" }} contentShape={"rect"}>
+      {systemImage ? <Image systemName={systemImage} foregroundStyle={yellow} /> : null}
+      <Text foregroundStyle={destructive ? "red" : "label"}>{title}</Text>
+      <Spacer />
+      {navigation ? <Image systemName={"chevron.right"} foregroundStyle={"tertiaryLabel"} /> : null}
+    </HStack>
+  </Button>
+}
 
 export function EditValue({ title, hint, initial, onSave }: { title: string; hint: string; initial: string; onSave: (value: string) => Promise<void> }) {
   const dismiss = Navigation.useDismiss()
@@ -9,7 +24,7 @@ export function EditValue({ title, hint, initial, onSave }: { title: string; hin
   return <NavigationStack><List navigationTitle={title}>
     <Section footer={<Text>{hint}</Text>}><TextField title={"规则"} value={value} /></Section>
     {error.value ? <Text foregroundStyle={"red"}>{error.value}</Text> : null}
-    <Button title={busy.value ? "保存中…" : "保存"} action={async () => {
+    <ProjectAction title={busy.value ? "保存中…" : "保存"} action={async () => {
       if (busy.value) return
       const next = value.value.trim()
       if (!next) { error.setValue("请输入规则"); return }
@@ -18,7 +33,7 @@ export function EditValue({ title, hint, initial, onSave }: { title: string; hin
       catch (e) { error.setValue(e instanceof Error ? e.message : String(e)) }
       finally { busy.setValue(false) }
     }} />
-    <Button title={"取消"} action={() => { if (!busy.value) dismiss() }} />
+    <ProjectAction title={"取消"} action={() => { if (!busy.value) dismiss() }} />
   </List></NavigationStack>
 }
 
@@ -63,15 +78,15 @@ export function WorkerTriggers({ name }: { name: string }) {
     }} />)
   }
   return <NavigationStack><List navigationTitle={"Cron 定时触发器"}>
-    <Button title={"返回"} action={dismiss} />
+    <ProjectAction title={"返回"} action={dismiss} />
     {busy.value ? <ProgressView /> : null}
     {error.value ? <Text foregroundStyle={"red"}>{error.value}</Text> : null}
-    {!busy.value ? <Button title={"刷新"} action={load} /> : null}
+    {!busy.value ? <ProjectAction title={"刷新"} action={load} /> : null}
     {ready.value && !busy.value ? <Section title={"定时规则（UTC）"}>
-      <Button title={"新增触发器"} systemImage={"plus"} action={() => edit(-1)} />
+      <ProjectAction title={"新增触发器"} systemImage={"plus"} action={() => edit(-1)} />
       {items.value.map((cron, i) => <Section key={`${i}:${cron}`} title={cron}>
-        <Button title={"编辑"} action={() => edit(i)} />
-        <Button title={"删除"} action={async () => {
+        <ProjectAction title={"编辑"} action={() => edit(i)} />
+        <ProjectAction title={"删除"} destructive action={async () => {
           const before = [...items.value]
           if (!await Dialog.confirm({ title: "删除定时触发器？", message: cron, confirmLabel: "删除" })) return
           try { await write(before, before.filter((_, index) => index !== i)) }
@@ -96,9 +111,9 @@ export function WorkerDeployments({ name }: { name: string }) {
   }
   useEffect(() => { void load() }, [])
   return <NavigationStack><List navigationTitle={"Worker 部署信息"} refreshable={load}>
-    <Button title={"返回"} action={dismiss} />
+    <ProjectAction title={"返回"} action={dismiss} />
     {busy.value ? <ProgressView /> : null}
-    {error.value ? <Section><Text foregroundStyle={"red"}>{error.value}</Text><Button title={"重试"} action={load} /></Section> : null}
+    {error.value ? <Section><Text foregroundStyle={"red"}>{error.value}</Text><ProjectAction title={"重试"} action={load} /></Section> : null}
     {!busy.value && !error.value && !data.value.length ? <Text>暂无部署记录</Text> : null}
     {data.value.map((deployment, index) => <Section key={deployment.id || String(index)} title={index === 0 ? "最新部署" : "历史部署"}>
       {deployment.createdOn ? <Text>时间：{deployment.createdOn}</Text> : null}
