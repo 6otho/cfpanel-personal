@@ -16,7 +16,7 @@ import {
 } from "scripting"
 import { api, WorkerInfo } from "../util/api"
 import { View as WorkerDetailView } from "./worker-detail"
-import { yellow } from "../util/const"
+import { pagesBlue, yellow } from "../util/const"
 
 export function View() {
   const dismiss = Navigation.useDismiss()
@@ -211,13 +211,13 @@ function WorkerRow({ worker, onRefresh }: WorkerRowProps) {
           <HStack spacing={8}>
             <Image
               systemName={worker.itemType === "pages" ? "doc.richtext" : "bolt.fill"}
-              foregroundStyle={worker.itemType === "pages" ? "blue" : yellow}
+              foregroundStyle={worker.itemType === "pages" ? pagesBlue : yellow}
               font={"subheadline"}
             />
             <Text font={"headline"}>{worker.id}</Text>
             <Text
               font={"caption2"}
-              foregroundStyle={worker.itemType === "pages" ? "blue" : yellow}
+              foregroundStyle={worker.itemType === "pages" ? pagesBlue : yellow}
               bold
             >
               {worker.itemType === "pages" ? "Pages" : "Worker"}

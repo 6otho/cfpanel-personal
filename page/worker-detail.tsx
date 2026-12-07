@@ -20,7 +20,7 @@ import {
   Image,
 } from "scripting"
 import { api, BindingOption, PagesDeployment, PagesDeploymentConfig, PagesProjectDetail, WorkerInfo, WorkerMetadata } from "../util/api"
-import { yellow } from "../util/const"
+import { pagesBlue, yellow } from "../util/const"
 import { View as AnalyticsView } from "./worker-analytics"
 import { View as PagesDeployView } from "./pages-deploy"
 import { View as CustomDomainsView } from "./custom-domains"
@@ -303,10 +303,10 @@ function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Pr
           <HStack spacing={4}>
             <Image
               systemName={isPages ? "doc.richtext" : "bolt.fill"}
-              foregroundStyle={isPages ? "blue" : yellow}
+              foregroundStyle={isPages ? pagesBlue : yellow}
               font={"caption"}
             />
-            <Text foregroundStyle={isPages ? "blue" : yellow}>
+            <Text foregroundStyle={isPages ? pagesBlue : yellow}>
               {isPages ? "Pages" : "Worker"}
             </Text>
           </HStack>
