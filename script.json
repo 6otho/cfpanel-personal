@@ -26,9 +26,9 @@
     "fr": ""
   },
   "author": {
-    "name": "Lucasss1916",
+    "name": "6otho",
     "email": null,
-    "homepage": null
+    "homepage": "https://github.com/6otho/cfpanel-personal"
   },
   "iconImage": "",
   "remoteResource": {
@@ -42,5 +42,5 @@
   "version": "",
   "intentInputTypes": [],
   "color": "rgba(255, 179, 0, 1.00)",
-  "description": "1.worker管理（dns 、ssl…）\n2.域名管理\n3.流量分析"
+  "description": "1.worker管理（dns 、ssl…）\n2.域名管理\n3.流量分析\n原项目：Lucasss1916；此版本由 6otho 维护。"
 }
