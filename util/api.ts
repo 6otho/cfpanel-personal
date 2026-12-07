@@ -2545,8 +2545,14 @@ class API {
       merged.set(`pages:${(item.id || "").toLowerCase()}`, item);
     });
 
-    return Array.from(merged.values()).sort((a: WorkerInfo, b: WorkerInfo) =>
-      (a.id || "").localeCompare(b.id || "", "zh-CN")
+    const updatedAt = (item: WorkerInfo) => {
+      const modified = Date.parse(item.modified_on || "");
+      if (Number.isFinite(modified)) return modified;
+      const created = Date.parse(item.created_on || "");
+      return Number.isFinite(created) ? created : -Infinity;
+    };
+    return Array.from(merged.values()).sort((a, b) =>
+      (updatedAt(b) - updatedAt(a)) || (a.id || "").localeCompare(b.id || "", "zh-CN")
     );
   }
 
@@ -2603,9 +2609,11 @@ class API {
           id: project.name,
           created_on: project.created_on || project.createdOn,
           modified_on:
-            project.modified_on
-            || project.latest_deployment?.modified_on
-            || project.latest_deployment?.created_on,
+            [project.modified_on, project.modifiedOn, project.latest_deployment?.modified_on,
+              project.latest_deployment?.created_on, project.canonical_deployment?.modified_on,
+              project.canonical_deployment?.created_on]
+              .filter((value) => Number.isFinite(Date.parse(value || "")))
+              .sort((a, b) => Date.parse(b) - Date.parse(a))[0],
           itemType: "pages" as const,
         }))
       )
@@ -3020,7 +3028,7 @@ class API {
   async getCustomDomains(name: string, isPages: boolean): Promise<CustomDomainInfo[]> {
     if (isPages) {
       const response = await this.jsonFetch(
-        `${this.base_url}/client/v4/accounts/${this.accountId}/pages/projects/${name}/domains`,
+        `${this.base_url}/client/v4/accounts/${this.accountId}/pages/projects/${encodeURIComponent(name)}/domains`,
         { method: "GET", headers: this.getHeaders() }
       );
 
@@ -3039,16 +3047,26 @@ class API {
       }));
     }
 
-    const response = await this.jsonFetch(
-      `${this.base_url}/client/v4/accounts/${this.accountId}/workers/domains?service=${encodeURIComponent(name)}`,
-      { method: "GET", headers: this.getHeaders() }
-    );
-
+    const url = `${this.base_url}/client/v4/accounts/${this.accountId}/workers/domains`;
+    const options = { method: "GET", headers: this.getHeaders() };
+    const response = await this.jsonFetch(`${url}?service=${encodeURIComponent(name)}`, options);
     if (!response.success) {
-      throw new Error(this.formatCloudflareErrors(response, "获取自定义域名失败"));
+      throw new Error(this.formatCloudflareErrors(response, "获取 Worker 自定义域名失败"));
     }
 
-    return (response.result || []).map((d: any): CustomDomainInfo => ({
+    const matches = (d: any) => typeof d.service === "string" &&
+      d.service.toLowerCase() === name.toLowerCase();
+    let list = (Array.isArray(response.result) ? response.result : [])
+      .filter((d: any) => !d.service || matches(d));
+    if (list.length === 0) {
+      const all = await this.jsonFetch(url, options);
+      if (!all.success) {
+        throw new Error(this.formatCloudflareErrors(all, "读取账户自定义域名失败"));
+      }
+      list = (Array.isArray(all.result) ? all.result : []).filter(matches);
+    }
+
+    return list.map((d: any): CustomDomainInfo => ({
       id: d.id || "",
       hostname: d.hostname || "",
       source: "worker",

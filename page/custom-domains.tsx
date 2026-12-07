@@ -29,14 +29,13 @@ export function View({ name, isPages }: { name: string; isPages: boolean }) {
     try {
       loading.setValue(true)
       error.setValue(null)
-      // Worker 绑定必须带 zone_id，所以 zone 列表要一起拉；
-      // Pages 不需要 zone_id，但也用它来提示「这个域名不在当前账号里」。
-      const [list, zoneList] = await Promise.all([
-        api.getCustomDomains(name, isPages),
-        api.getZones(),
-      ])
-      domains.setValue(list)
-      zones.setValue(zoneList)
+      // 列出已有绑定不依赖 Zone Read；只有新增 Worker 绑定才需要 zone_id。
+      const zoneRequest = api.getZones().then(
+        (list) => zones.setValue(list),
+        () => zones.setValue([]),
+      );
+      domains.setValue(await api.getCustomDomains(name, isPages));
+      void zoneRequest;
     } catch (e) {
       error.setValue(e instanceof Error ? e.message : "获取自定义域名失败")
     } finally {
