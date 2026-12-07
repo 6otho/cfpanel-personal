@@ -81,3 +81,31 @@ export function WorkerTriggers({ name }: { name: string }) {
     </Section> : null}
   </List></NavigationStack>
 }
+
+export function WorkerDeployments({ name }: { name: string }) {
+  const dismiss = Navigation.useDismiss()
+  const data = useObservable<Awaited<ReturnType<typeof api.getWorkerDeployments>>>([])
+  const busy = useObservable(true)
+  const error = useObservable("")
+  async function load() {
+    busy.setValue(true)
+    error.setValue("")
+    try { data.setValue(await api.getWorkerDeployments(name)) }
+    catch (e) { error.setValue(e instanceof Error ? e.message : String(e)) }
+    finally { busy.setValue(false) }
+  }
+  useEffect(() => { void load() }, [])
+  return <NavigationStack><List navigationTitle={"Worker 部署信息"} refreshable={load}>
+    <Button title={"返回"} action={dismiss} />
+    {busy.value ? <ProgressView /> : null}
+    {error.value ? <Section><Text foregroundStyle={"red"}>{error.value}</Text><Button title={"重试"} action={load} /></Section> : null}
+    {!busy.value && !error.value && !data.value.length ? <Text>暂无部署记录</Text> : null}
+    {data.value.map((deployment, index) => <Section key={deployment.id || String(index)} title={index === 0 ? "最新部署" : "历史部署"}>
+      {deployment.createdOn ? <Text>时间：{deployment.createdOn}</Text> : null}
+      {deployment.id ? <Text>部署 ID：{deployment.id}</Text> : null}
+      {deployment.source ? <Text>来源：{deployment.source}</Text> : null}
+      {deployment.strategy ? <Text>策略：{deployment.strategy}</Text> : null}
+      {deployment.versions.map((version, i) => <Text key={`${i}:${version.id}`}>{`版本：${version.id}${version.percentage === null ? "" : ` · 流量 ${version.percentage}%`}`}</Text>)}
+    </Section>)}
+  </List></NavigationStack>
+}

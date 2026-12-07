@@ -1,4 +1,4 @@
-import { WorkerTriggers } from "./worker-triggers"
+import { WorkerDeployments, WorkerTriggers } from "./worker-triggers"
 import {
   Button,
   Editor,
@@ -455,6 +455,9 @@ function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Pr
         </Section>
       ) : null}
       <Section title={"分析与部署"}>
+        {!isPages ? (
+          <Button title={"部署信息"} systemImage={"clock.arrow.circlepath"} action={() => Navigation.present(<WorkerDeployments name={detail.id} />)} />
+        ) : null}
         <Button
           action={() => Navigation.present(<AnalyticsView scriptName={detail.id} isPages={isPages} />)}
           buttonStyle={"plain"}

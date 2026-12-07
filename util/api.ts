@@ -1143,6 +1143,23 @@ class API {
       }
     }
 
+    async getWorkerDeployments(scriptName: string) {
+      const response = await this.jsonFetch(
+        `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${encodeURIComponent(scriptName)}/deployments`,
+        { method: "GET", headers: this.getHeaders() }
+      );
+      if (!response.success) throw new Error(this.formatCloudflareErrors(response, "获取 Worker 部署失败"));
+      const list = Array.isArray(response.result) ? response.result : response.result?.deployments;
+      if (!Array.isArray(list)) throw new Error("部署接口返回未知格式");
+      return list.map((d: any) => ({
+        id: String(d.id ?? ""), createdOn: String(d.created_on ?? ""),
+        source: String(d.source ?? ""), strategy: String(d.strategy ?? ""),
+        versions: (Array.isArray(d.versions) ? d.versions : []).map((v: any) => ({
+          id: String(v.version_id ?? ""), percentage: typeof v.percentage === "number" ? v.percentage : null,
+        })),
+      })).sort((a, b) => (Date.parse(b.createdOn) || 0) - (Date.parse(a.createdOn) || 0));
+    }
+
     async getWorkerSchedules(scriptName: string): Promise<WorkerSchedule[]> {
       const response = await fetch(
         `${this.base_url}/client/v4/accounts/${this.accountId}/workers/scripts/${encodeURIComponent(scriptName)}/schedules`,
