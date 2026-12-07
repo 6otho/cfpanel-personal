@@ -47,7 +47,7 @@ export function View({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => 
 
 function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Promise<void> }) {
   const currentWorker = useObservable<WorkerInfo>(worker)
-  const data = useObservable<DetailData | null>(null)
+  const data = useObservable<DetailData | null>(worker)
   const loading = useObservable<boolean>(true)
   const error = useObservable<string | null>(null)
   const codeLoading = useObservable<boolean>(false)
@@ -110,19 +110,6 @@ function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Pr
       cancelled.setValue(true)
     }
   }, [])
-
-  if (loading.value) {
-    return <ProgressView />
-  }
-
-  if (error.value) {
-    return (
-      <VStack padding={20} spacing={10}>
-        <Text foregroundStyle={"red"}>{error.value}</Text>
-        <Button title={"重试"} action={fetchData} />
-      </VStack>
-    )
-  }
 
   if (!data.value) {
     return (
@@ -290,6 +277,8 @@ function StackView({ worker, onSaved }: { worker: WorkerInfo; onSaved?: () => Pr
 
   return (
     <List>
+      {loading.value ? <Section><ProgressView /><Text>正在读取详细配置…</Text></Section> : null}
+      {error.value ? <Section><Text foregroundStyle={"red"}>{error.value}</Text><Button title={"重试"} action={fetchData} /></Section> : null}
       <Section title={"基本信息"}>
         <HStack>
           <Text>项目名称</Text>
